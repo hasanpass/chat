@@ -143,7 +143,7 @@ export default function FloatingChatWidget({
         <span className="inline-flex h-5 w-5 items-center justify-center">
           {/* chat icon */}
           <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-            <path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9.83L5.62 19.78A1 1 0 0 1 4 18.94V5z"/>
+            <path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9.83L5.62 19.78A1 1 0 0 1 4 18.94V5z" />
           </svg>
         </span>
         <span className="text-sm font-medium">{open ? 'Close' : 'Chat'}</span>
@@ -187,7 +187,7 @@ export default function FloatingChatWidget({
                 title="Close"
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-                  <path d="M6.4 4.98 4.98 6.4 10.59 12l-5.6 5.6 1.41 1.41L12 13.41l5.6 5.6 1.41-1.41L13.41 12l5.6-5.6-1.41-1.41L12 10.59 6.4 4.98z"/>
+                  <path d="M6.4 4.98 4.98 6.4 10.59 12l-5.6 5.6 1.41 1.41L12 13.41l5.6 5.6 1.41-1.41L13.41 12l5.6-5.6-1.41-1.41L12 10.59 6.4 4.98z" />
                 </svg>
               </button>
             </div>
@@ -203,7 +203,7 @@ export default function FloatingChatWidget({
                 <div className="mt-10 space-y-3 text-center text-sm text-muted-foreground">
                   <div className="mx-auto h-12 w-12 rounded-full bg-muted flex items-center justify-center">
                     <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 opacity-70">
-                      <path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9.83L5.62 19.78A1 1 0 0 1 4 18.94V5z"/>
+                      <path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9.83L5.62 19.78A1 1 0 0 1 4 18.94V5z" />
                     </svg>
                   </div>
                   <div className="font-medium text-foreground">Welcome</div>
@@ -225,11 +225,10 @@ export default function FloatingChatWidget({
                     {!isUser && (
                       <div className="mt-1 h-7 w-7 shrink-0 rounded-full bg-muted flex items-center justify-center text-xs">AI</div>
                     )}
-                    <div className={`group relative max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
-                      isUser
+                    <div className={`group relative max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${isUser
                         ? 'bg-primary text-primary-foreground rounded-br-sm'
                         : 'bg-muted text-foreground rounded-bl-sm'
-                    }`}>
+                      }`}>
                       {text || (!isUser ? '…' : '')}
                       {!isUser && text && (
                         <button
@@ -240,7 +239,7 @@ export default function FloatingChatWidget({
                           aria-label="Copy message"
                         >
                           <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
-                            <path d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                            <path d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
                           </svg>
                         </button>
                       )}
@@ -309,7 +308,7 @@ export default function FloatingChatWidget({
                     title="Stop"
                   >
                     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-                      <path d="M6 6h12v12H6z"/>
+                      <path d="M6 6h12v12H6z" />
                     </svg>
                   </button>
                 ) : (
@@ -321,7 +320,7 @@ export default function FloatingChatWidget({
                     title="Send"
                   >
                     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-                      <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+                      <path d="M2 21l21-9L2 3v7l15 2-15 2v7z" />
                     </svg>
                   </button>
                 )}
