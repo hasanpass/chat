@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useChat } from '@ai-sdk/react';
 
@@ -24,6 +24,11 @@ export default function FloatingChatWidget({
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [chatId, setChatId] = useState('');
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isNearBottom, setIsNearBottom] = useState(true);
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     const existing =
@@ -68,35 +73,132 @@ export default function FloatingChatWidget({
     setInput('');
   };
 
+  const copyToClipboard = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+  }, []);
+
+  const scrollToBottom = useCallback((smooth: boolean) => {
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  }, []);
+
+  const handleListScroll = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const threshold = 56; // px from bottom considered "near"
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
+    setIsNearBottom(atBottom);
+  }, []);
+
+  // Focus input when opened
+  useEffect(() => {
+    if (open) {
+      setUnreadCount(0);
+      requestAnimationFrame(() => inputRef.current?.focus());
+      requestAnimationFrame(() => scrollToBottom(false));
+    }
+  }, [open, scrollToBottom]);
+
+  // Auto scroll on new messages + unread badge when closed
+  useEffect(() => {
+    const el = listRef.current;
+    const latest = messages.at(-1);
+    if (!el) return;
+
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 72;
+    if (near) scrollToBottom(true);
+
+    if (!open && latest && latest.role === 'assistant') {
+      setUnreadCount((c) => Math.min(99, c + 1));
+    }
+  }, [messages, open, scrollToBottom]);
+
   return (
     <div className={className}>
       <button
         type="button"
-        aria-label="Open chat"
+        aria-label={open ? 'Close chat' : 'Open chat'}
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-4 right-4 z-50 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-3"
+        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-3 hover:brightness-110 transition"
       >
-        {open ? 'Close' : 'Chat'}
+        <span className="inline-flex h-5 w-5 items-center justify-center">
+          {/* chat icon */}
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+            <path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9.83L5.62 19.78A1 1 0 0 1 4 18.94V5z"/>
+          </svg>
+        </span>
+        <span className="text-sm font-medium">{open ? 'Close' : 'Chat'}</span>
+        {unreadCount > 0 && !open && (
+          <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-background/20 px-1.5 text-[10px]">
+            {unreadCount}
+          </span>
+        )}
       </button>
 
       {open && (
-        <div className="fixed bottom-20 right-4 z-50 w-[360px] max-w-[90vw] rounded-xl border bg-background shadow-xl">
+        <div className="fixed bottom-20 right-4 z-50 w-[380px] max-w-[92vw] rounded-xl border bg-background shadow-xl">
           <div className="flex items-center justify-between px-4 py-3 border-b">
-            <div className="font-medium">{title}</div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-sm opacity-70 hover:opacity-100"
-            >
-              ✕
-            </button>
+            <div className="flex items-center gap-2">
+              <span className="relative inline-flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60"></span>
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              </span>
+              <div className="font-medium">{title}</div>
+              <div className="text-xs text-muted-foreground hidden sm:block">
+                Typically replies in seconds
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const newId = crypto.randomUUID();
+                  setChatId(newId);
+                  localStorage.setItem(storageKey, newId);
+                }}
+                className="rounded-full border px-2.5 py-1 text-xs hover:bg-muted"
+              >
+                New chat
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded-full p-1 hover:bg-muted"
+                aria-label="Close"
+                title="Close"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                  <path d="M6.4 4.98 4.98 6.4 10.59 12l-5.6 5.6 1.41 1.41L12 13.41l5.6 5.6 1.41-1.41L13.41 12l5.6-5.6-1.41-1.41L12 10.59 6.4 4.98z"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
-          <div className="h-[420px] flex flex-col">
-            <div className="flex-1 overflow-y-auto p-3 space-y-3">
+          <div className="h-[460px] flex flex-col">
+            <div
+              ref={listRef}
+              onScroll={handleListScroll}
+              className="flex-1 overflow-y-auto p-3 space-y-3"
+            >
               {messages.length === 0 && (
-                <div className="text-center text-sm text-muted-foreground mt-8">
-                  Say hello 👋
+                <div className="mt-10 space-y-3 text-center text-sm text-muted-foreground">
+                  <div className="mx-auto h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 opacity-70">
+                      <path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9.83L5.62 19.78A1 1 0 0 1 4 18.94V5z"/>
+                    </svg>
+                  </div>
+                  <div className="font-medium text-foreground">Welcome</div>
+                  <div>Ask anything to get started.</div>
                 </div>
               )}
 
@@ -107,23 +209,64 @@ export default function FloatingChatWidget({
                   .join('\n')
                   .trim();
 
+                const isUser = m.role === 'user';
+
                 return (
-                  <div
-                    key={m.id}
-                    className={`flex ${m.role === 'user' ? 'justify-end' : ''}`}
-                  >
-                    <div
-                      className={`max-w-[80%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${
-                        m.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted text-foreground'
-                      }`}
-                    >
-                      {text || (m.role === 'assistant' ? '…' : '')}
+                  <div key={m.id} className={`flex items-start gap-2 ${isUser ? 'justify-end' : ''}`}>
+                    {!isUser && (
+                      <div className="mt-1 h-7 w-7 shrink-0 rounded-full bg-muted flex items-center justify-center text-xs">AI</div>
+                    )}
+                    <div className={`group relative max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
+                      isUser
+                        ? 'bg-primary text-primary-foreground rounded-br-sm'
+                        : 'bg-muted text-foreground rounded-bl-sm'
+                    }`}>
+                      {text || (!isUser ? '…' : '')}
+                      {!isUser && text && (
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(text)}
+                          className="absolute -top-2 -right-2 hidden rounded-full border bg-background p-1 text-[10px] shadow-sm group-hover:inline-block"
+                          title="Copy"
+                          aria-label="Copy message"
+                        >
+                          <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
+                            <path d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                          </svg>
+                        </button>
+                      )}
                     </div>
+                    {isUser && (
+                      <div className="mt-1 h-7 w-7 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs">You</div>
+                    )}
                   </div>
                 );
               })}
+
+              {status === 'submitted' && (
+                <div className="flex items-start gap-2">
+                  <div className="mt-1 h-7 w-7 shrink-0 rounded-full bg-muted flex items-center justify-center text-xs">AI</div>
+                  <div className="rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-sm text-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/60 [animation-delay:-0.2s]"></span>
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/60"></span>
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/60 [animation-delay:0.2s]"></span>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {!isNearBottom && (
+                <div className="sticky bottom-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => scrollToBottom(true)}
+                    className="rounded-full border bg-background/80 px-3 py-1 text-xs shadow-sm backdrop-blur hover:bg-background"
+                  >
+                    Jump to latest
+                  </button>
+                </div>
+              )}
             </div>
 
             <form
@@ -135,11 +278,18 @@ export default function FloatingChatWidget({
             >
               <div className="relative">
                 <textarea
+                  ref={inputRef}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      onSubmit();
+                    }
+                  }}
                   rows={2}
-                  placeholder="Type a message…"
-                  className="w-full resize-none rounded-xl bg-muted p-3 pr-16 text-sm outline-none"
+                  placeholder="Type a message… Press Enter to send, Shift+Enter for a new line"
+                  className="w-full resize-none rounded-xl bg-muted p-3 pr-20 text-sm outline-none"
                 />
                 <div className="absolute bottom-2 right-2 flex gap-2">
                   {status === 'submitted' ? (
