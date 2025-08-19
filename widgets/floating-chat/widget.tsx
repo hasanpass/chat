@@ -123,6 +123,15 @@ export default function FloatingChatWidget({
     }
   }, [messages, open, scrollToBottom]);
 
+  // Auto-resize input textarea for a polished composer UX
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = '0px';
+    const next = Math.min(el.scrollHeight, 180); // cap height
+    el.style.height = `${Math.max(next, 44)}px`;
+  }, [input, open]);
+
   return (
     <div className={className}>
       <button
@@ -276,7 +285,7 @@ export default function FloatingChatWidget({
                 onSubmit();
               }}
             >
-              <div className="relative">
+              <div className="flex items-end gap-2 rounded-2xl border bg-background px-3 py-2 shadow-sm focus-within:ring-2 focus-within:ring-primary/30">
                 <textarea
                   ref={inputRef}
                   value={input}
@@ -287,29 +296,35 @@ export default function FloatingChatWidget({
                       onSubmit();
                     }
                   }}
-                  rows={2}
-                  placeholder="Type a message… Press Enter to send, Shift+Enter for a new line"
-                  className="w-full resize-none rounded-xl bg-muted p-3 pr-20 text-sm outline-none"
+                  rows={1}
+                  placeholder="Type a message…"
+                  className="max-h-44 min-h-[44px] w-full resize-none bg-transparent px-1 pb-1 text-sm outline-none placeholder:text-muted-foreground/70"
                 />
-                <div className="absolute bottom-2 right-2 flex gap-2">
-                  {status === 'submitted' ? (
-                    <button
-                      type="button"
-                      onClick={() => stop()}
-                      className="rounded-full border px-3 py-1 text-xs"
-                    >
-                      Stop
-                    </button>
-                  ) : (
-                    <button
-                      type="submit"
-                      disabled={!input.trim()}
-                      className="rounded-full border px-3 py-1 text-xs"
-                    >
-                      Send
-                    </button>
-                  )}
-                </div>
+                {status === 'submitted' ? (
+                  <button
+                    type="button"
+                    onClick={() => stop()}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-muted text-foreground shadow-sm hover:bg-muted/80"
+                    aria-label="Stop generating"
+                    title="Stop"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                      <path d="M6 6h12v12H6z"/>
+                    </svg>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!input.trim()}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow hover:brightness-110 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-label="Send message"
+                    title="Send"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                      <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+                    </svg>
+                  </button>
+                )}
               </div>
             </form>
           </div>
